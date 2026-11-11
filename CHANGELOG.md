@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-11
+
+### Added
+
+- You know when one small tweak to a shared nav or footer shows up as a diff in every single
+  screenshot? Honeydiff can now spot those repeats for you. Pass `changeBlocks: true` to `compare`
+  and you'll get `difference.changeBlocks` back.
+
+  Each block groups nearby changed regions into what a person would call one change, then gives it
+  a `signature` based on its pixels instead of where it sits on the page. So the same change gets the
+  same signature on a short page, a tall page, or below a banner that pushed everything down. Group
+  by signature and you can review a repeated change once instead of fifty times.
+
+  Matching is exact on purpose. Two blocks only share a signature when every pixel in them is the
+  same, because a fuzzy match can't tell a one-letter edit apart from text that moved half a pixel.
+  The same edit on a different background, or right next to another change, gets its own signature.
+
+  It's off by default, since hashing a big changed area takes real time on full-page diffs. On a real
+  build with 148 changed screenshots it added about 4%, and leaving it off costs nothing at all.
+
+**Full Changelog**: https://github.com/vizzly-testing/honeydiff/compare/v0.17.0...v0.18.0
+
 ## [0.17.0] - 2026-09-06
 
 ### Added

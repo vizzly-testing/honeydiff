@@ -77,6 +77,16 @@ export interface DiffRegion {
   appearance: DeltaESummary | null;
 }
 
+export interface ChangeBlock {
+  /** Canvas-coordinate rectangle containing the merged regions. */
+  bounds: BoundingBox;
+  /**
+   * Exact identity of every baseline and current pixel in `bounds`, independent of position.
+   * Only compare signatures whose version prefix matches.
+   */
+  signature: string;
+}
+
 export interface DiffAnalysis {
   different: boolean;
   settings: {
@@ -96,6 +106,8 @@ export interface DiffAnalysis {
     spatial: SpatialSummary | null;
     appearance: DeltaESummary | null;
     regions: DiffRegion[];
+    /** Present when the `changeBlocks` option is set. */
+    changeBlocks: ChangeBlock[] | null;
   };
   heightChange: {
     direction: 'added' | 'removed';
@@ -131,6 +143,8 @@ export interface CompareOptions {
   minimumRegionPixels?: number;
   /** Detect and align one unambiguous inserted or removed row block. Default: false. */
   alignHeightChanges?: boolean;
+  /** Merge nearby regions into blocks identified by their pixels. Default: false. */
+  changeBlocks?: boolean;
 }
 
 export interface ArtifactOutput {

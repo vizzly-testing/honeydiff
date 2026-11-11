@@ -56,6 +56,8 @@ pieces visual regression systems usually need once screenshots get real:
 - Variable-height screenshot support for full-page comparisons.
 - Diff, mask, and side-by-side image artifacts for debugging failures.
 - Exact region data, Delta E summaries, SSIM, MS-SSIM, GMSD, and diff fingerprints.
+- Change blocks that identify each change by its pixels, so the same change matches across
+  screenshots at any position and page height.
 - WCAG contrast screening and color vision deficiency simulation.
 - Async and sync APIs with TypeScript definitions included.
 
@@ -150,6 +152,28 @@ configureThreads(4);
 Repeating the same value is safe. Changing it after Honeydiff work starts
 throws instead of silently creating an oversubscribed pool.
 
+### Find The Same Change Across Screenshots
+
+```js
+let result = await compare('baseline.png', 'current.png', {
+  alignHeightChanges: true,
+  changeBlocks: true,
+});
+
+for (let block of result.difference.changeBlocks) {
+  console.log(block.signature, block.bounds);
+}
+```
+
+A block is a group of regions within 16px of each other, which is usually what a person would call
+one change. Two blocks with the same `signature` have byte-identical baseline and current pixels in
+their whole rectangle, wherever they sit on the page and however tall the page is. Group by
+signature to review a repeated change once.
+
+Matching is exact on purpose. The same edit on a different background, at a fractional position, or
+next to another change within the gap gets a different signature. Only compare signatures whose
+`cb1:` version prefix matches.
+
 ### Align One Added Or Removed Block
 
 ```js
@@ -198,8 +222,10 @@ await saveColorBlindnessSimulation(
 | `antialiasing` | `true` | Suppress conservative raster-coverage movement. |
 | `minimumRegionPixels` | `2` | Suppress smaller 8-connected visual regions. |
 | `alignHeightChanges` | `false` | Align one unambiguous inserted or removed row block. |
+| `changeBlocks` | `false` | Merge nearby regions into blocks identified by their pixels. |
 
-There are no include flags. `compare` always returns its complete data.
+`compare` always returns its complete data. `changeBlocks` is the one opt-in, because hashing a
+large changed area adds real time to a full-page diff.
 
 ## Result Shape
 
