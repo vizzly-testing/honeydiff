@@ -77,14 +77,28 @@ export interface DiffRegion {
   appearance: DeltaESummary | null;
 }
 
-export interface ChangeBlock {
-  /** Canvas-coordinate rectangle containing the merged regions. */
-  bounds: BoundingBox;
+/**
+ * Closed vector rings tracing the boundary of changed pixels. Draw each ring as a polygon and
+ * fill with the even-odd rule so holes stay open.
+ */
+export interface Outline {
+  /** Grid size in pixels the rings follow. `1` is pixel exact; coarser cells cover every changed pixel. */
+  cellSize: number;
+  /** Canvas-coordinate corners flattened as `[x0, y0, x1, y1, ...]`. Each ring closes on itself. */
+  rings: number[][];
+}
+
+/** Nearby regions merged into what a reviewer would call one change, measured as one region. */
+export interface Change extends DiffRegion {
+  /** Indexes into `difference.regions` of the regions in this change, ascending. */
+  regionIndexes: number[];
+  outline: Outline;
   /**
-   * Exact identity of every baseline and current pixel in `bounds`, independent of position.
-   * Only compare signatures whose version prefix matches.
+   * Exact identity of every baseline and current pixel in `spatial.bounds`, independent of
+   * position. Present when the `signatures` option is set. Only compare signatures whose version
+   * prefix matches.
    */
-  signature: string;
+  signature: string | null;
 }
 
 export interface DiffAnalysis {
@@ -106,8 +120,8 @@ export interface DiffAnalysis {
     spatial: SpatialSummary | null;
     appearance: DeltaESummary | null;
     regions: DiffRegion[];
-    /** Present when the `changeBlocks` option is set. */
-    changeBlocks: ChangeBlock[] | null;
+    /** Regions merged into reviewable changes, in reading order. */
+    changes: Change[];
   };
   heightChange: {
     direction: 'added' | 'removed';
@@ -143,8 +157,8 @@ export interface CompareOptions {
   minimumRegionPixels?: number;
   /** Detect and align one unambiguous inserted or removed row block. Default: false. */
   alignHeightChanges?: boolean;
-  /** Merge nearby regions into blocks identified by their pixels. Default: false. */
-  changeBlocks?: boolean;
+  /** Sign each change by its pixels so repeats match across screenshots. Default: false. */
+  signatures?: boolean;
 }
 
 export interface ArtifactOutput {

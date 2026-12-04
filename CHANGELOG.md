@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-04
+
+### Changed
+
+- ✨ Group regions into changes with drawable outlines (#45)
+
+**Full Changelog**: https://github.com/vizzly-testing/honeydiff/compare/v0.18.0...v0.19.0
+
 ## [0.18.0] - 2026-11-11
 
 ### Added

@@ -152,23 +152,51 @@ configureThreads(4);
 Repeating the same value is safe. Changing it after Honeydiff work starts
 throws instead of silently creating an oversubscribed pool.
 
+### Draw Changes
+
+Regions are exact connected components, so a changed heading comes back as one region per glyph.
+`difference.changes` groups regions within 16px of each other into what a person would call one
+change, sums their measurements, and traces the outline of their pixels:
+
+```js
+let result = await compare('baseline.png', 'current.png');
+
+for (let change of result.difference.changes) {
+  let path = change.outline.rings
+    .map((ring) => {
+      let points = [];
+      for (let i = 0; i < ring.length; i += 2) points.push(`${ring[i]} ${ring[i + 1]}`);
+      return `M${points.join('L')}Z`;
+    })
+    .join('');
+  // <path d={path} fill-rule="evenodd" /> inside an SVG with the canvas size as its viewBox
+}
+```
+
+Each ring is a closed list of canvas corners flattened as `[x0, y0, x1, y1, ...]`. Fill them with
+the even-odd rule so holes stay open. `change.regionIndexes` lists the regions inside it.
+
+Outlines share a budget of 16,384 corners per comparison, which is plenty for ordinary diffs. When a
+full-page shift would blow past it, the most detailed outlines are traced on a coarser grid until
+they fit. `outline.cellSize` tells you which grid an outline follows: `1` is pixel exact, and a
+coarser outline still covers every changed pixel, so it never hides a change.
+
 ### Find The Same Change Across Screenshots
 
 ```js
 let result = await compare('baseline.png', 'current.png', {
   alignHeightChanges: true,
-  changeBlocks: true,
+  signatures: true,
 });
 
-for (let block of result.difference.changeBlocks) {
-  console.log(block.signature, block.bounds);
+for (let change of result.difference.changes) {
+  console.log(change.signature, change.spatial.bounds);
 }
 ```
 
-A block is a group of regions within 16px of each other, which is usually what a person would call
-one change. Two blocks with the same `signature` have byte-identical baseline and current pixels in
-their whole rectangle, wherever they sit on the page and however tall the page is. Group by
-signature to review a repeated change once.
+Two changes with the same `signature` have byte-identical baseline and current pixels in their whole
+rectangle, wherever they sit on the page and however tall the page is. Group by signature to review
+a repeated change once.
 
 Matching is exact on purpose. The same edit on a different background, at a fractional position, or
 next to another change within the gap gets a different signature. Only compare signatures whose
@@ -222,9 +250,9 @@ await saveColorBlindnessSimulation(
 | `antialiasing` | `true` | Suppress conservative raster-coverage movement. |
 | `minimumRegionPixels` | `2` | Suppress smaller 8-connected visual regions. |
 | `alignHeightChanges` | `false` | Align one unambiguous inserted or removed row block. |
-| `changeBlocks` | `false` | Merge nearby regions into blocks identified by their pixels. |
+| `signatures` | `false` | Sign each change by its pixels so repeats match across screenshots. |
 
-`compare` always returns its complete data. `changeBlocks` is the one opt-in, because hashing a
+`compare` always returns its complete data. `signatures` is the one opt-in, because hashing a
 large changed area adds real time to a full-page diff.
 
 ## Result Shape
@@ -234,8 +262,10 @@ or structural-change populations. Those counts always add up to `pixels.total`.
 
 `difference.regions` contains exact maximal 8-connected retained regions with
 bounds, centroid, density, perimeter, visual/structural composition, and real
-Delta E statistics where visual samples exist. `heightChange` explains added or
-removed rows and whether alignment was applied.
+Delta E statistics where visual samples exist. `difference.changes` groups those
+regions into reviewable changes, in reading order, each with the same
+measurements and a vector `outline`. `heightChange` explains added or removed
+rows and whether alignment was applied.
 
 The result is JSON-native data. It never contains a `Buffer`, base64 image,
 packed mask, bitmap-sized array, or per-pixel coordinate list. See
